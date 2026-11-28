@@ -62,7 +62,10 @@ if (panel && canvas) {
     layout();
 
     const next = new Array(FRAME_COUNT).fill(null);
-    for (let i = 0; i < FRAME_COUNT; i++) {
+    // Loaded in parallel (one request per frame, all in flight at once) rather than one at a time --
+    // a page this image-heavy can otherwise leave the garden stuck on frame 0 for several seconds
+    // while 72 sequential round trips compete with everything else the page is fetching.
+    await Promise.all(Array.from({ length: FRAME_COUNT }, async (_, i) => {
       const img = await loadImage(frameUrl(i));
       if (run !== decodeRun) return;
       try {
@@ -78,7 +81,7 @@ if (panel && canvas) {
         frames = next;
         draw(0);
       }
-    }
+    }));
     if (run !== decodeRun) return;
     frames = next;
     ready = true;
