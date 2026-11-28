@@ -54,8 +54,6 @@ const frameUrl = (i) => `/projects/assets/opening-frames/frame-${String(i + 1).p
 let frames = new Array(FRAME_COUNT).fill(null);
 let playing = false;
 let started = false;
-let ready = false;
-let startWhenReady = false;
 let decodeRun = 0;
 
 const loadImage = (url) => new Promise((resolve, reject) => {
@@ -65,10 +63,12 @@ const loadImage = (url) => new Promise((resolve, reject) => {
   img.src = url;
 });
 
-// Decodes every frame once at the size it will be drawn, so playback never waits on a decode.
+// Frames are loaded in parallel and drawn at their natural size (drawImage scales them down to frameScale on
+// the fly, which the canvas does cheaply) rather than pre-resized with createImageBitmap -- that pre-resize
+// was CPU work sitting on the critical path between "pull released" and "first frame after the rest pose
+// draws", which could show up as a pause before the ribbon visibly starts moving on a fast pull or a slow device.
 async function decodeFrames() {
   const run = ++decodeRun;
-  ready = false;
   layoutRibbon();
   const cssWidth = canvas.clientWidth || box.clientWidth;
   const backingWidth = Math.min(Math.round(cssWidth * (window.devicePixelRatio || 1)), MAX_BACKING_WIDTH);
@@ -77,28 +77,16 @@ async function decodeFrames() {
   canvas.height = backingHeight;
 
   const next = new Array(FRAME_COUNT).fill(null);
-  for (let i = 0; i < FRAME_COUNT; i++) {
-    const img = await loadImage(frameUrl(i));
-    if (run !== decodeRun) return;
-    try {
-      next[i] = await createImageBitmap(img, {
-        resizeWidth: Math.round(backingWidth * frameScale),
-        resizeHeight: Math.round(backingHeight * frameScale),
-        resizeQuality: 'high',
-      });
-    } catch (err) {
-      next[i] = img;   // older browsers: draw the full-size frame and let the canvas scale it
-    }
-    if (i === 0) {
-      frames = next;
-      draw(0);
-    }
-  }
-  if (run !== decodeRun) return;
   frames = next;
-  ready = true;
-  if (!started) draw(0);
-  if (startWhenReady) play();
+  await Promise.all(Array.from({ length: FRAME_COUNT }, async (_, i) => {
+    try {
+      next[i] = await loadImage(frameUrl(i));
+    } catch (err) {
+      return;
+    }
+    if (run !== decodeRun) return;
+    if (i === 0 && !started) draw(0);
+  }));
 }
 
 function draw(index) {
@@ -116,10 +104,10 @@ function draw(index) {
 
 function play() {
   if (started) return;
-  if (!ready) { startWhenReady = true; return; }
   started = true;
   playing = true;
-  const t0 = performance.now();
+  let t0 = performance.now();
+  let last = performance.now();
   let shown = -1;
   const step = (now) => {
     const index = Math.floor(((now - t0) / 1000) * FPS);
@@ -128,6 +116,13 @@ function play() {
       return;
     }
     if (index !== shown) {
+      if (!frames[index]) {
+        // the frame is still being decoded: hold the picture and push the clock back so no frames are skipped
+        t0 += now - last;
+        last = now;
+        requestAnimationFrame(step);
+        return;
+      }
       shown = index;
       draw(index);
       // frames only play forward once, so the ones already shown can be freed
@@ -136,6 +131,7 @@ function play() {
         frames[i] = null;
       }
     }
+    last = now;
     requestAnimationFrame(step);
   };
   requestAnimationFrame(step);
