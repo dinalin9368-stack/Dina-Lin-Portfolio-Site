@@ -21,7 +21,6 @@ if (panel && canvas) {
   const frameUrl = (i) => `/projects/assets/home/garden/garden-${String(i).padStart(3, '0')}.png`;
 
   let frames = new Array(FRAME_COUNT).fill(null);
-  let ready = false;
   let visible = false;
   let raf = null;
   let decodeRun = 0;
@@ -58,7 +57,6 @@ if (panel && canvas) {
 
   async function decodeFrames() {
     const run = ++decodeRun;
-    ready = false;
     layout();
 
     const next = new Array(FRAME_COUNT).fill(null);
@@ -84,8 +82,6 @@ if (panel && canvas) {
     }));
     if (run !== decodeRun) return;
     frames = next;
-    ready = true;
-    if (visible) start();
   }
 
   function draw(index) {
@@ -96,7 +92,7 @@ if (panel && canvas) {
   }
 
   function start() {
-    if (raf || !ready) return;
+    if (raf) return;
     const t0 = performance.now();
     const step = (now) => {
       const t = ((now - t0) / 1000) % CYCLE_SECONDS;
