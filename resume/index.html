@@ -540,21 +540,25 @@
 
 <script src="/projects/js/back-to-top.js?v=1"></script>
 <script>
-  // Download ribbon: in its natural place in the top section until that
-  // section scrolls fully past the top of the screen; after that it stays
-  // pinned at the height it was already sitting at.
+  // Download ribbon: in its natural place in the top section until it scrolls up to just below the
+  // nav; after that it stays pinned at that height -- same mechanism as the Process Doc. tag on the
+  // Alaska/Kiosk case studies (self-referential against its own natural position, so there's no scroll
+  // range where neither condition holds and it disappears), but pinning just under the nav rather than
+  // two thirds down the screen, since this ribbon sits much closer to the top of the page to begin with.
   (function () {
     var ribbon = document.querySelector('.resume-download');
-    var story = document.getElementById('resumeStory');
-    if (!ribbon || !story) return;
+    if (!ribbon) return;
 
-    var NATURAL_TOP = 259;   // design px, where the ribbon sits on the page
+    var NATURAL_TOP = 259;   // design px, where the ribbon sits on the page (relative to the document --
+                              // it has no positioned ancestor, unlike the Process Doc. tag inside .page)
+    var PINNED_TOP = 140;    // design px, just clear of the 124px-tall nav
 
     function update() {
       var scale = window.pageScale || 1;
-      var pinned = story.getBoundingClientRect().top <= 0;
+      var naturalTop = NATURAL_TOP * scale - window.scrollY;
+      var pinned = naturalTop <= PINNED_TOP * scale;
       ribbon.classList.toggle('is-pinned', pinned);
-      ribbon.style.top = pinned ? (NATURAL_TOP * scale) + 'px' : '';
+      ribbon.style.top = pinned ? (PINNED_TOP * scale) + 'px' : '';
     }
 
     update();
