@@ -449,6 +449,17 @@
     .panel-exp {
       padding-bottom: 0;
     }
+
+    /* Each card's content assumed a specific line count at a specific text size to fit the fixed
+       350x350 box with overflow:hidden -- on a phone where the real rendered text runs taller (a larger
+       system text-size setting, or just different font-metric rounding), that clipped the description
+       text instead of the card growing to fit it. min-height keeps cards that do fit at the original
+       size; overflow:visible lets the rest grow instead of losing content. */
+    .resume-card {
+      height: auto;
+      min-height: 350px;
+      overflow: visible;
+    }
   }
 </style>
 </head>
