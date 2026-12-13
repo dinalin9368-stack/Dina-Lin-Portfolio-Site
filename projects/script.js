@@ -139,8 +139,11 @@ function play() {
 
 decodeFrames();
 
+// 'pagescale' (dispatched by scale.js only when the page's width-derived scale actually changes)
+// rather than raw 'resize', which also fires -- without anything here actually changing -- on a
+// phone's address bar showing or hiding during ordinary scrolling.
 let resizeTimer = null;
-window.addEventListener('resize', () => {
+window.addEventListener('pagescale', () => {
   clearTimeout(resizeTimer);
   resizeTimer = setTimeout(() => { if (!started) decodeFrames(); }, 250);
 });

@@ -6,8 +6,19 @@
   var navOnly = document.currentScript && document.currentScript.dataset.mode === 'nav';
   root.classList.add(navOnly ? 'scale-nav' : 'scale-page');
 
+  // Mobile browsers fire 'resize' whenever the address bar/toolbar shows or hides during ordinary
+  // scrolling -- that changes window height, not the page's own width, so it is not a real layout
+  // change here (the scale only depends on width). Reacting to it anyway used to re-run every
+  // 'pagescale' listener on the page on every such toggle, including ones that re-fetch and re-decode
+  // whole PNG sequences (e.g. the garden animation) -- on an image-heavy page like Projects, repeated
+  // scrolling on a phone could fire that storm often enough to exhaust memory and crash/reload the tab.
+  var lastWidth = null;
+
   function apply() {
-    var scale = (root.clientWidth || window.innerWidth) / DESIGN_WIDTH;
+    var width = root.clientWidth || window.innerWidth;
+    if (width === lastWidth) return;
+    lastWidth = width;
+    var scale = width / DESIGN_WIDTH;
     window.pageScale = scale;
     root.style.setProperty('--page-scale', scale);
     window.dispatchEvent(new Event('pagescale'));

@@ -118,11 +118,14 @@ if (panel && canvas) {
 
   decodeFrames();
 
+  // 'pagescale' (dispatched by scale.js only when the page's width-derived scale actually changes)
+  // rather than raw 'resize' -- a full redecode of all 72 frames is too expensive to run on every
+  // mobile toolbar show/hide, which fires 'resize' without the page's width (or anything else here)
+  // actually having changed.
   let resizeTimer = null;
   const relayout = () => {
     clearTimeout(resizeTimer);
     resizeTimer = setTimeout(decodeFrames, 250);
   };
-  window.addEventListener('resize', relayout);
   window.addEventListener('pagescale', relayout);
 }
