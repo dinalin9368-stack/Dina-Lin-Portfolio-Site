@@ -574,6 +574,84 @@
   @media (prefers-reduced-motion: reduce) {
     .wf-row.row-1, .wf-row.row-2 { animation: none; }
   }
+
+  /* On a phone, every major section below the title is absolutely positioned at a `top` offset that
+     assumes the section above it took up exactly as much height as the desktop copy does -- so any
+     section whose real content runs even one line longer than that overflows into the next section's
+     heading instead of pushing it down. Converting them to normal stacked flow (each one's own
+     declared `width` is kept, since that's already zoom-scaled appropriately) makes this robust
+     regardless of how much vertical room any section's content actually needs. Purely decorative
+     background art is hidden rather than repositioned, since it was only ever meant to float behind/
+     between sections that are now far apart. */
+  @media (max-width: 768px) {
+    /* Replaces margin-top with padding-top at the same effective offset (104px clearing the fixed nav +
+       97px gap, from the comment on .page above): margin-top on .page can collapse with its first
+       static child's own top margin once that child is no longer absolutely positioned, which let the
+       title creep up underneath the nav. Padding can't collapse like that. */
+    .page { height: auto; margin-top: 0; padding-top: 221px; }
+
+    .bg-bouquet-1,
+    .prototype-backdrop,
+    .back-to-top-bouquet {
+      display: none;
+    }
+
+    .kiosk-title,
+    .hero-image,
+    .overview,
+    .workflow-key,
+    .style-guide,
+    .wireframes,
+    .final-prototype {
+      position: static;
+      left: auto;
+      top: auto;
+      margin-left: 118px;
+      margin-right: 118px;
+    }
+
+    .hero-image { margin-top: 64px; }
+    .overview { margin-top: 64px; }
+    .workflow-key { margin-top: 96px; }
+    .style-guide { margin-top: 96px; }
+    .wireframes { margin-top: 96px; }
+    .final-prototype { margin-top: 96px; }
+
+    .workflow-cards {
+      position: static;
+      left: auto;
+      top: auto;
+      margin: 48px auto 0;
+    }
+
+    /* Fixed instead of flowed in: .page's auto height (with everything else now stacked) can come up
+       short of where this button actually renders to by an amount that doesn't match any single
+       declared size here, leaving it unreachable by scrolling -- a fixed, always-reachable floating
+       button sidesteps document height entirely (and is arguably more usual mobile UX for a
+       back-to-top control besides). !important overrides a lingering transform from the element's
+       own not-yet-visible state, which otherwise throws off this fixed position under the page's zoom. */
+    .back-to-top-button {
+      position: fixed !important;
+      top: auto !important;
+      left: auto !important;
+      bottom: 32px !important;
+      right: 32px !important;
+      margin: 0 !important;
+      transform: none !important;
+      opacity: 1 !important;
+    }
+
+    /* The Process Doc. tag's scroll-pin math assumes the original fixed layout's pixel distances --
+       with everything above it now reflowed to a different (shorter) height, that math no longer
+       lines up with anything meaningful, so it just shows pinned in place from the start instead. */
+    .process-tag {
+      position: fixed;
+      top: 140px;
+      left: auto;
+      right: 0;
+      transform: none;
+    }
+  }
 </style>
 </head>
 <body>
@@ -895,6 +973,15 @@
 
     var NATURAL_TOP = 911;      // design px, where the tag sits on the page
     var LINE = 2 / 3;           // share of the screen height
+
+    // The layout below this point is a normal stacked flow on a phone (see the max-width:768px CSS),
+    // not the fixed-pixel layout NATURAL_TOP/LINE assume, so that math no longer means anything here --
+    // the tag just shows pinned in its CSS position (position:fixed, set in that same media query) from
+    // the start instead.
+    if (window.matchMedia('(max-width: 768px)').matches) {
+      tag.classList.remove('is-away');
+      return;
+    }
 
     function update() {
       var scale = window.pageScale || 1;
