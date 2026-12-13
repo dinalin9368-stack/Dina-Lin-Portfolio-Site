@@ -412,6 +412,44 @@
     height: 108.34%;
     max-width: none;
   }
+
+  /* On a phone, the "scroll to reveal" hints and the pinned/crossfading About Me -> Education ->
+     Experience panels read as a desktop-scale interaction (lots of scrolling for very little payoff on
+     a short screen) rather than a nice reveal -- so everything just shows at once instead, the same
+     way the resume-pins.js script already does for prefers-reduced-motion. */
+  @media (max-width: 768px) {
+    .resume-keep-scrolling,
+    .resume-hint,
+    .resume-hint-arrow {
+      display: none;
+    }
+
+    .resume-story {
+      height: auto;
+    }
+
+    .resume-story-sticky {
+      position: static;
+      height: auto;
+      overflow: visible;
+      display: flex;
+      flex-direction: column;
+      gap: 96px;
+    }
+
+    .resume-panel {
+      position: static;
+      inset: auto;
+      opacity: 1;
+      transform: none;
+      pointer-events: auto;
+      padding: 0 118px;
+    }
+
+    .panel-exp {
+      padding-bottom: 0;
+    }
+  }
 </style>
 </head>
 <body>
@@ -579,6 +617,7 @@
     var STICKY_TOP = 124; // matches .resume-story-sticky's top
     var STAGE_PX = 900; // design px of scroll per panel transition -- generous dwell so a quick flick doesn't skip a section
     var reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var isMobile = window.matchMedia('(max-width: 768px)').matches;
 
     function update() {
       // getBoundingClientRect is in rendered (zoomed) pixels here -- scale.js
@@ -604,7 +643,7 @@
       }
     }
 
-    if (reduceMotion) {
+    if (reduceMotion || isMobile) {
       panels.forEach(function (panel) { panel.classList.add('active'); });
       if (cards) cards.classList.add('visible');
       return;

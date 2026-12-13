@@ -28,6 +28,19 @@ function initScrollSequence({ canvasId, folder, frameCount, getScrollStart, scro
   canvas.style.width = `${displayWidth}px`;
   canvas.style.height = `${displayHeight}px`;
 
+  // On narrow (mobile) viewports these ribbons just show their finished pose immediately, rather than
+  // drawing in as the page scrolls -- scroll-linked reveals like this read as more of a desktop-scale
+  // interaction, and on a phone the ribbon is often mid-reveal (or not revealed at all) by the time its
+  // section is actually on screen, since the scroll distances were tuned for a much taller viewport.
+  if (window.matchMedia('(max-width: 768px)').matches) {
+    const lastFrame = new Image();
+    const draw = () => ctx.drawImage(lastFrame, place.x, place.y, place.scale * displayWidth, place.scale * displayHeight);
+    lastFrame.onload = draw;
+    lastFrame.src = `/projects/assets/home/${folder}/frame-${String(frameCount).padStart(3, '0')}.png?v=${FRAME_VERSION}`;
+    window.addEventListener('pagescale', () => { if (lastFrame.complete) draw(); });
+    return;
+  }
+
   const AHEAD = 8;           // frames kept ready in the direction of travel
   const BEHIND = 3;          // ...and the other way
   const MAX_IN_FLIGHT = 3;   // decodes running at once, so the nearest frame is never stuck behind far ones

@@ -164,9 +164,11 @@ a.circle {
 .title-homealone { left: 730px; top: 2745px; width: 462px; }
 .text-homealone { left: 750px; top: 2919px; }
 
-/* description box heights from the design, so each button sits 16px under its box (Bouqs fits its text) */
-.text-alaska .project-desc { height: 117px; }
-.text-homealone .project-desc { height: 91px; }
+/* description box heights from the design, so each button sits 16px under its box (Bouqs fits its text) --
+   min-height, not height: if a line wraps differently than assumed (e.g. the fallback font showing briefly
+   before Figtree loads), the box can grow instead of letting the text spill into the button below it. */
+.text-alaska .project-desc { min-height: 117px; }
+.text-homealone .project-desc { min-height: 91px; }
 
 /* project buttons: a solid outline; on hover the black fill wipes in from the left edge to the right edge */
 .project-btn {
