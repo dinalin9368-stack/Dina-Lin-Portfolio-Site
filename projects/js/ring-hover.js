@@ -1,8 +1,12 @@
 // Plays a transparent frame sequence while the circle is hovered, and plays it backwards from the current frame on leave.
+// Skipped entirely on devices with no hover-capable pointer (i.e. touchscreens): hover can never fire there, so the
+// frames would just be dead weight -- 45 full-size images fetched for nothing, three times over, on an already
+// image-heavy page where that mattered on lower-memory phones.
 function initRingHover({ circleSelector, canvasId, folder, frameCount, duration }) {
   const circle = document.querySelector(circleSelector);
   const canvas = document.getElementById(canvasId);
   if (!circle || !canvas) return;
+  if (!window.matchMedia || !window.matchMedia('(hover: hover)').matches) return;
 
   const ctx = canvas.getContext('2d');
   const dpr = window.devicePixelRatio || 1;
